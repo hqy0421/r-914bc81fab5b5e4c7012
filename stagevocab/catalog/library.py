@@ -47,6 +47,19 @@ DEMOS = {
     "single": ("单腕短片", "注意静止一侧。", "marker", 1.08, 1),
 }
 
+SEAM_DEMOS = {
+    "seam-front": ("接缝试片·前段", "与「接缝试片·后段」是同一次录制的两段，接缝处两台设备重复拍到了结尾。"),
+    "seam-back": ("接缝试片·后段", "开头与前段重复，正式动作前两台设备都有空档；与前段拼接后可查词。"),
+}
+
+
+def session_segments():
+    front = synthetic("wing")
+    tail = front.record()["frames"][17:]
+    follow = [{"at": frame["at"] + 1600, "joints": frame["joints"]}
+              for frame in synthetic("seed").record()["frames"]]
+    return front, parse_clip({"frames": tail + follow})
+
 
 def synthetic(word, scale=1.0, offset=0):
     keys = KEYS[word]
@@ -124,6 +137,10 @@ class Library:
         return synthetic(word_id)
 
     def sample(self, name):
+        if name in SEAM_DEMOS:
+            title, note = SEAM_DEMOS[name]
+            clip = session_segments()[0 if name == "seam-front" else 1]
+            return {"id": self.put(clip), "title": title, "note": note}
         if name not in DEMOS:
             raise KeyError("找不到试片")
         title, note, word, scale, offset = DEMOS[name]

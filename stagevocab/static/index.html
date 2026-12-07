@@ -32,6 +32,39 @@
         <button id="open-demo" type="button">载入试片</button>
         <label class="upload">导入骨架 JSON <input type="file" id="upload" accept=".json,application/json"></label>
       </section>
+      <section class="panel" id="splice-desk" aria-label="两段试片接缝拼接">
+        <div class="section-head">
+          <h2>两段试片接缝拼接</h2>
+          <button id="splice-refresh" type="button">刷新源片列表</button>
+        </div>
+        <p class="note">同一录制时钟下接续两段原件：重复拍到的动作只留一帧，都没拍到的区间标为缺失，时间接近但姿势对不上的帧标为冲突，不当作已对齐。</p>
+        <div class="intake">
+          <label>第一段 <select id="splice-first"></select></label>
+          <label>第二段 <select id="splice-second"></select></label>
+          <button id="splice-open" type="button" class="primary">预览接续</button>
+        </div>
+        <details class="splice-params">
+          <summary>接缝判定参数</summary>
+          <div class="intake">
+            <label>配对时间窗 ms <input id="splice-window" type="number" min="1" max="5000" step="1" placeholder="自动"></label>
+            <label>姿势容差（肩宽） <input id="splice-tolerance" type="number" min="0.01" max="5" step="0.01" value="0.2"></label>
+            <label>缺失判定倍数 <input id="splice-gap" type="number" min="1.1" max="20" step="0.05" value="2.25"></label>
+          </div>
+        </details>
+        <div id="splice-result" hidden>
+          <canvas id="splice-timeline" width="660" height="150" aria-label="接缝时间线"></canvas>
+          <p class="note">灰线：未采用的重复帧 · 红线：姿势冲突 · 红带：两台都没拍到的缺失段</p>
+          <p class="note" id="splice-summary"></p>
+          <div id="splice-player"></div>
+          <p class="note" id="splice-frame-info"></p>
+          <div class="splice-lists">
+            <section aria-label="缺失段"><h3>缺失段（都没拍到）</h3><div id="splice-gaps" class="evidence"></div></section>
+            <section aria-label="姿势冲突"><h3>姿势冲突（未对齐）</h3><div id="splice-conflicts" class="evidence"></div></section>
+            <section aria-label="去重帧"><h3>已去重的重复帧</h3><div id="splice-duplicates" class="evidence"></div></section>
+          </div>
+          <button id="splice-confirm" type="button" class="primary">确认拼接，生成可查词源片</button>
+        </div>
+      </section>
       <div id="analysis" hidden>
         <div class="workbench">
           <section class="panel">
@@ -50,6 +83,18 @@
             <div class="evidence" id="evidence"></div>
           </section>
         </div>
+        <section class="panel" id="splice-origin" hidden>
+          <h2>拼接溯源</h2>
+          <p class="note" id="origin-summary"></p>
+          <div class="splice-lists">
+            <section aria-label="原件"><h3>两段原件（继续可用）</h3><div id="origin-segments" class="evidence"></div></section>
+            <section aria-label="缺失段"><h3>缺失段（都没拍到）</h3><div id="origin-gaps" class="evidence"></div></section>
+            <section aria-label="姿势冲突"><h3>姿势冲突（未对齐）</h3><div id="origin-conflicts" class="evidence"></div></section>
+          </div>
+          <p class="note" id="origin-frame-info"></p>
+          <p><button id="origin-locate" type="button">在原件中定位当前帧</button></p>
+          <div id="origin-player"></div>
+        </section>
         <section class="panel">
           <h2>教师确认</h2>
           <form id="review-form">

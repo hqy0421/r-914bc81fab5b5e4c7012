@@ -1,4 +1,5 @@
 import { showClassroom } from "./classroom.js";
+import { showProvenance, spliceDesk } from "./splice.js";
 
 const byId = (id) => document.getElementById(id);
 const put = (id, content) => { byId(id).textContent = content; };
@@ -139,6 +140,7 @@ class Player {
       context.arc(...this.project(point), name.endsWith("wrist") ? 9 : 5, 0, Math.PI * 2);
       context.fill();
     }
+    this.onseek?.(index);
   }
 
   pause() {
@@ -168,6 +170,8 @@ class Player {
 const source = new Player("source-player", "源片");
 const reference = new Player("reference-player", "参考片");
 const student = new Player("student-player", "练习片");
+const origin = new Player("origin-player", "原件");
+const splice = spliceDesk({ api, run, status, node, button, fill, Player, inspect });
 
 function sections(container, rows, player) {
   byId(container).replaceChildren(...rows.map(({ name, start, stop }) =>
@@ -202,11 +206,12 @@ async function inspect(id, title, note = "") {
   byId("rationale").value = "";
   byId("confirmed-word").value = "";
   await showCandidate();
+  showProvenance(state.current.splice, { source, origin, api, run, node, button });
   byId("analysis").hidden = false;
 }
 
 function view(which) {
-  [source, reference, student].forEach((player) => player.pause());
+  [source, reference, student, origin, splice.preview].forEach((player) => player.pause());
   for (const name of ["teacher", "student"]) {
     byId(name).hidden = name !== which;
     byId(name + "-tab").setAttribute("aria-pressed", String(name === which));
@@ -270,6 +275,7 @@ byId("student-tab").onclick = () => run(async () => { await listExercises(); vie
 byId("open-demo").onclick = () => run(async () => {
   const demo = await api("/demos/" + byId("demos").value);
   await inspect(demo.id, demo.title, demo.note);
+  await splice.refresh();
   status("试片已载入");
 });
 byId("upload").onchange = (event) => run(async () => {
@@ -279,6 +285,7 @@ byId("upload").onchange = (event) => run(async () => {
     if (file.size > 1_000_000) throw new Error("骨架文件超过 1 MB");
     const item = await api("/clips", JSON.parse(await file.text()));
     await inspect(item.id, file.name);
+    await splice.refresh();
     status("骨架短片已导入");
   } finally {
     event.target.value = "";
@@ -305,6 +312,7 @@ run(async () => {
   fill("confirmed-word", [{ id: "", label: "选择词义" }, ...catalog.words],
        (word) => word.label, (word) => word.id);
   await showReviews();
+  await splice.refresh();
 });
 
 byId("classroom-open").addEventListener("click", () => {

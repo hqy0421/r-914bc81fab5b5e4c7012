@@ -6,11 +6,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from .library import DEMOS, Library
+from .library import DEMOS, SEAM_DEMOS, Library
 from .motion import parse_clip, phases
 from .practice import PracticeRoom
 from .review import ReviewDesk
 from .suggest import Suggestions
+from stagevocab.catalog.fields import sha
+from stagevocab.catalog.splices import Splices
 from stagevocab.teaching.desk import Document, TeachingDesk
 from stagevocab.teaching.lessons import StaleOutline
 
@@ -21,7 +23,7 @@ ASSETS = {
     "/studio.css": ("studio.css", "text/css"),
     "/classroom.css": ("classroom.css", "text/css"),
     **{"/"+name+".js":(name+".js","text/javascript") for name in
-       ("classroom","class-controls","captures","class-timeline","class-rubric","class-outline","class-portraits","class-framing","class-week")},
+       ("classroom","class-controls","captures","class-timeline","class-rubric","class-outline","class-portraits","class-framing","class-week","splice")},
 
 }
 
@@ -33,11 +35,13 @@ class Studio:
         self.reviews = ReviewDesk(self.library, self.suggestions)
         self.practice = PracticeRoom(self.library, self.reviews, self.suggestions)
         self.teaching = TeachingDesk(self.library)
+        self.splices = Splices(self.library)
 
     def inspect(self, clip):
         return {"clip": clip.record(), "id": clip.identity,
                 "phases": [part.record() for part in phases(clip)],
-                "ranking": self.suggestions.for_clip(clip)}
+                "ranking": self.suggestions.for_clip(clip),
+                "splice": self.splices.find(clip.identity)}
 
     def route(self, method, path, query, data):
         if path.startswith("/api/classroom/"):
@@ -47,7 +51,7 @@ class Studio:
             if path == "/api/catalog":
                 return {"words": [word.record() for word in self.library.vocabulary().values()],
                         "demos": [{"id": key, "title": row[0], "note": row[1]}
-                                  for key, row in DEMOS.items()]}
+                                  for key, row in {**DEMOS, **SEAM_DEMOS}.items()]}
             if path == "/api/reviews":
                 return self.reviews.list(query.get("clip", [None])[0],
                                          misses_only=query.get("misses") == ["1"])
@@ -61,6 +65,11 @@ class Studio:
                     return self.library.get(key).record()
                 if group == "exemplars":
                     return self.library.exemplar(key).record()
+                if group == "splices":
+                    record = self.splices.find(sha(key))
+                    if record is None:
+                        raise KeyError("该源片没有拼接记录。")
+                    return record
                 if group == "demos":
                     return self.library.sample(key)
                 if group == "exercises":
@@ -69,6 +78,10 @@ class Studio:
             if path == "/api/clips":
                 clip = parse_clip(data)
                 return {"id": self.library.put(clip)}
+            if path == "/api/splices":
+                return self.splices.confirm(data)
+            if path == "/api/splices/preview":
+                return self.splices.preview(data)
             if path == "/api/reviews":
                 clip_id = data.get("clip_id")
                 if not isinstance(clip_id, str):

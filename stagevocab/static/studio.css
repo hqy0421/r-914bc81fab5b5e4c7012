@@ -79,6 +79,10 @@ canvas {
 output { font: .75rem ui-monospace, monospace; min-width: 8ch; }
 .evidence { display: grid; gap: .35rem; }
 .evidence button { text-align: left; font-size: .84rem; }
+.splice-params { margin: .6rem 0; }
+.splice-lists { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: .7rem 0; }
+.splice-lists h3 { margin-bottom: .4rem; }
+#splice-timeline { background: white; border: 1px solid var(--line); aspect-ratio: auto; }
 .record { border-top: 1px solid var(--line); padding: .85rem 0; }
 .record p { margin-bottom: .45rem; }
 #status { color: var(--teal); min-height: 1.5rem; }
@@ -86,5 +90,6 @@ output { font: .75rem ui-monospace, monospace; min-width: 8ch; }
 #feedback { margin-top: .9rem; }
 @media (max-width: 700px) {
   .workbench { grid-template-columns: 1fr; gap: 0; }
+  .splice-lists { grid-template-columns: 1fr; }
   .controls output { min-width: auto; }
 }
